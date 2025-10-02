@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pedra, Papel e Tesoura</title>
+
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#000000">
+
+  <style>
+    body {
+      margin: 0;
+      font-family: "Comic Sans MS", Arial, sans-serif;
+      background: linear-gradient(135deg, #f9a8d4, #7dd3fc);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .jogo {
+      background: #fff;
+      padding: 20px;
+      border-radius: 20px;
+      text-align: center;
+      width: 90%;
+      max-width: 400px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 20px;
+      color: #ff477e;
+    }
+
+    .opcoes {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 20px 0;
+      flex-wrap: wrap;
+    }
+
+    .opcao {
+      background: #f1f5f9;
+      border: 3px solid #e2e8f0;
+      padding: 15px;
+      border-radius: 50%;
+      font-size: 28px;
+      cursor: pointer;
+      transition: transform 0.2s, background 0.2s;
+      flex: 1 1 80px;
+    }
+
+    .opcao:hover {
+      transform: scale(1.2);
+      background: #ffe4e6;
+    }
+
+    .placar {
+      display: flex;
+      justify-content: space-around;
+      margin: 15px 0;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .destaque {
+      animation: pop 0.4s;
+      color: #16a34a;
+    }
+
+    @keyframes pop {
+      0% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.4);
+      }
+
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    .resultado {
+      margin: 15px 0;
+      font-size: 20px;
+      color: #374151;
+      font-weight: 500;
+    }
+
+    .final {
+      margin-top: 10px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #9333ea;
+    }
+
+    #reiniciar {
+      margin-top: 20px;
+      padding: 12px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 12px;
+      background: #ff477e;
+      color: #fff;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.2s, transform 0.2s;
+      width: 100%;
+    }
+
+    #reiniciar:hover {
+      background: #e11d48;
+      transform: scale(1.05);
+    }
+
+    .avatares {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .avatar {
+      text-align: center;
+      font-size: 60px;
+      transition: transform 0.3s;
+    }
+
+    .avatar p {
+      margin: 8px 0 0;
+      font-size: 16px;
+      font-weight: bold;
+      color: #374151;
+    }
+
+    .vitoria {
+      animation: bounce 0.6s ease;
+    }
+
+    @keyframes bounce {
+      0% {
+        transform: scale(1);
+      }
+
+      30% {
+        transform: scale(1.3) translateY(-15px);
+      }
+
+      60% {
+        transform: scale(0.9) translateY(5px);
+      }
+
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    @media (max-width: 480px) {
+      h1 {
+        font-size: 18px;
+      }
+
+      .opcao {
+        font-size: 24px;
+        padding: 12px;
+      }
+
+      .resultado {
+        font-size: 14px;
+      }
+
+      .final {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="jogo">
+    <div class="avatares">
+      <div class="avatar jogador">
+        <div class="emoji">🧑</div>
+        <p>Você</p>
+      </div>
+      <div class="avatar computador">
+        <div class="emoji">💻</div>
+        <p>Computador</p>
+      </div>
+    </div>
+
+    <h1>Pedra ✊ Papel ✋ Tesoura ✌️</h1>
+
+    <div class="opcoes">
+      <button class="opcao" data-jogada="pedra">✊</button>
+      <button class="opcao" data-jogada="papel">✋</button>
+      <button class="opcao" data-jogada="tesoura">✌️</button>
+    </div>
+
+    <div class="placar">
+      <div>Você: <span id="pontosUsuario">0</span></div>
+      <div>Computador: <span id="pontosComputador">0</span></div>
+    </div>
+
+    <div class="resultado" id="resultado">Faça sua jogada!</div>
+    <div class="final" id="final"></div>
+    <button id="reiniciar">Reiniciar</button>
+  </div>
+
+  <script>
+    const opcoes = document.querySelectorAll('.opcao');
+    const resultadoEl = document.getElementById('resultado');
+    const finalEl = document.getElementById('final');
+    const pontosUsuarioEl = document.getElementById('pontosUsuario');
+    const pontosComputadorEl = document.getElementById('pontosComputador');
+    const btnReiniciar = document.getElementById('reiniciar');
+
+    let pontosUsuario = 0;
+    let pontosComputador = 0;
+    const pontuacaoFinal = 5;
+
+    const jogadas = ["pedra", "papel", "tesoura"];
+
+    function escolhaComputador() {
+      return jogadas[Math.floor(Math.random() * 3)];
+    }
+
+    function decidir(usuario, computador) {
+      if (usuario === computador) return "empate";
+      if (
+        (usuario === "pedra" && computador === "tesoura") ||
+        (usuario === "papel" && computador === "pedra") ||
+        (usuario === "tesoura" && computador === "papel")
+      ) {
+        return "vitoria";
+      }
+      return "derrota";
+    }
+
+    function emoji(jogada) {
+      return jogada === "pedra" ? "✊" : jogada === "papel" ? "✋" : "✌️";
+    }
+
+    function jogarRodada(jogadaUsuario) {
+      if (pontosUsuario >= pontuacaoFinal || pontosComputador >= pontuacaoFinal) return;
+
+      const jogadaComputador = escolhaComputador();
+      const resultado = decidir(jogadaUsuario, jogadaComputador);
+
+      const avatarUsuario = document.querySelector(".avatar.jogador");
+      const avatarComputador = document.querySelector(".avatar.computador");
+
+      if (resultado === "vitoria") {
+        pontosUsuario++;
+        pontosUsuarioEl.textContent = pontosUsuario;
+        pontosUsuarioEl.classList.add("destaque");
+        setTimeout(() => pontosUsuarioEl.classList.remove("destaque"), 500);
+        resultadoEl.textContent = `Você jogou ${emoji(jogadaUsuario)} e o computador ${emoji(jogadaComputador)}. Você venceu! 🎉`;
+        avatarUsuario.classList.add("vitoria");
+        setTimeout(() => avatarUsuario.classList.remove("vitoria"), 600);
+      } else if (resultado === "derrota") {
+        pontosComputador++;
+        pontosComputadorEl.textContent = pontosComputador;
+        pontosComputadorEl.classList.add("destaque");
+        setTimeout(() => pontosComputadorEl.classList.remove("destaque"), 500);
+        resultadoEl.textContent = `Você jogou ${emoji(jogadaUsuario)} e o computador ${emoji(jogadaComputador)}. Você perdeu. 😢`;
+        avatarComputador.classList.add("vitoria");
+        setTimeout(() => avatarComputador.classList.remove("vitoria"), 600);
+      } else {
+        resultadoEl.textContent = `Você jogou ${emoji(jogadaUsuario)} e o computador ${emoji(jogadaComputador)}. Empate. 🤝`;
+      }
+
+      verificarVencedor();
+    }
+
+    function verificarVencedor() {
+      if (pontosUsuario >= pontuacaoFinal) {
+        finalEl.textContent = "🎊 Foi sorte de principiante, mas parabéns!";
+      } else if (pontosComputador >= pontuacaoFinal) {
+        finalEl.textContent = "💻 Você perdeu, eu sou o melhor seu pato!";
+      }
+    }
+
+    btnReiniciar.addEventListener("click", () => {
+      pontosUsuario = 0;
+      pontosComputador = 0;
+      pontosUsuarioEl.textContent = 0;
+      pontosComputadorEl.textContent = 0;
+      resultadoEl.textContent = "Faça sua jogada!";
+      finalEl.textContent = "";
+    });
+
+    opcoes.forEach(opcao =>
+      opcao.addEventListener("click", () =>
+        jogarRodada(opcao.dataset.jogada)
+      )
+    );
+  </script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("service-worker.js")
+        .then(() => console.log("Service Worker registrado"))
+        .catch(err => console.log(" Erro no SW:", err));
+    }
+  </script>
+
+</body>
+
+</html>
